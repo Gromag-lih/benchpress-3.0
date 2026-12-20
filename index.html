@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="BenchPress AI — анализ техники жима лёжа в реальном времени по изображению с камеры.">
+  <title>BenchPress AI — анализ жима лёжа</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./"><span class="brand-mark">BP</span><span>BenchPress <b>AI</b></span></a>
+    <div class="top-actions"><span class="live-pill"><i></i> Анализ в реальном времени</span><button id="installBtn" class="ghost hidden">Установить</button></div>
+  </header>
+
+  <main class="layout">
+    <section class="intro">
+      <div class="eyebrow">УМНЫЙ ПОМОЩНИК ДЛЯ ТРЕНИРОВОК</div>
+      <h1>Контролируй технику.<br><em>Следи за движением.</em></h1>
+      <p>Включи камеру — сайт распознает положение тела, отобразит скелет, отметит ориентиры опоры и покажет угол в локте.</p>
+      <div class="notice"><b>Важно:</b> поставь камеру сбоку, чтобы в кадре были видны голова, плечи, таз и стопы. Используй страховку и не полагайся на подсказки сайта как на гарантию безопасности.</div>
+    </section>
+
+    <section class="workspace">
+      <div class="video-card">
+        <div class="video-head"><div><span class="dot"></span><b>Камера</b><small id="status">Камера выключена</small></div><span class="camera-label">LIVE VIEW</span></div>
+        <div class="video-stage" id="stage">
+          <video id="video" playsinline muted></video>
+          <canvas id="overlay"></canvas>
+          <div class="empty-state" id="emptyState"><div class="camera-icon">⌁</div><b>Готов к анализу</b><span>Разреши доступ к камере, чтобы начать</span></div>
+          <div class="loading hidden" id="loading"><span class="spinner"></span><b>Загружаем модель распознавания…</b><small>При первом запуске может потребоваться интернет</small></div>
+          <div class="view-tag">СКЕЛЕТ + ТОЧКИ ОПОРЫ</div>
+        </div>
+        <div class="controls">
+          <button id="startBtn" class="primary">Включить камеру</button>
+          <button id="stopBtn" class="secondary" disabled>Остановить</button>
+          <button id="flipBtn" class="secondary" disabled>↻ Сменить камеру</button>
+          <label class="toggle"><input id="mirrorToggle" type="checkbox" checked><span></span> Зеркально</label>
+        </div>
+        <div class="legend">
+          <span><i class="legend-dot skeleton"></i>Скелет</span>
+          <span><i class="legend-dot support"></i>Ориентиры опоры</span>
+          <span><i class="legend-dot joint"></i>Суставы</span>
+        </div>
+      </div>
+
+      <aside class="metrics">
+        <div class="panel-title"><span>ПОКАЗАТЕЛИ</span><span class="muted" id="confidence">Ожидание данных</span></div>
+        <div class="metric-grid">
+          <div class="metric"><span>Угол локтя</span><strong id="elbowAngle">—<small>°</small></strong><small class="metric-foot">по видимой стороне</small></div>
+          <div class="metric"><span>Повторения</span><strong id="reps">0</strong><small class="metric-foot">ориентировочный подсчёт</small></div>
+        </div>
+        <div class="panel-block">
+          <div class="panel-title">ТОЧКИ ОПОРЫ <span class="muted" id="supportCount">0 / 4</span></div>
+          <div class="support-list">
+            <div class="support-row"><span class="point-icon">01</span><div><b>Голова</b><small>ориентир положения головы</small></div><span class="state" id="headState">Нет данных</span></div>
+            <div class="support-row"><span class="point-icon">02</span><div><b>Плечевой пояс</b><small>ориентир плеч</small></div><span class="state" id="shoulderState">Нет данных</span></div>
+            <div class="support-row"><span class="point-icon">03</span><div><b>Таз</b><small>ориентир положения таза</small></div><span class="state" id="hipState">Нет данных</span></div>
+            <div class="support-row"><span class="point-icon">04</span><div><b>Стопы</b><small>ориентир положения стоп</small></div><span class="state" id="footState">Нет данных</span></div>
+          </div>
+          <p class="fineprint">Маркеры показывают распознанные ориентиры на изображении. Они не измеряют давление и не подтверждают физический контакт с лавкой или полом.</p>
+        </div>
+        <div class="panel-block coach-panel">
+          <div class="panel-title">AI-ТРЕНЕР <span class="coach-status" id="coachStatus">Ожидание</span></div>
+          <div class="coach-summary" id="coachSummary">Включи камеру, чтобы начать проверку видимости ориентиров и движения.</div>
+          <div class="coach-checks">
+            <div class="coach-check" id="checkBody"><span class="check-mark">•</span><span><b>Положение в кадре</b><small>Голова, корпус и ноги</small></span><strong>Ожидание</strong></div>
+            <div class="coach-check" id="checkSupports"><span class="check-mark">•</span><span><b>Ориентиры опоры</b><small>Голова, плечи, таз, стопы</small></span><strong>Ожидание</strong></div>
+            <div class="coach-check" id="checkElbow"><span class="check-mark">•</span><span><b>Угол локтя</b><small>Измерение по видимым точкам</small></span><strong>Ожидание</strong></div>
+            <div class="coach-check" id="checkMotion"><span class="check-mark">•</span><span><b>Движение</b><small>Отслеживание сгибания и разгибания</small></span><strong>Ожидание</strong></div>
+          </div>
+          <div class="tip" id="tip">Расположи камеру сбоку и полностью попади в кадр.</div>
+          <p class="fineprint">AI-тренер оценивает только видимые на видео ориентиры и движение. Он не подтверждает идеальную или безопасную технику и не заменяет тренера или страховку.</p>
+        </div>
+      </aside>
+    </section>
+    <section class="how">
+      <div><span class="eyebrow">КАК ЭТО РАБОТАЕТ</span><h2>Три шага до анализа</h2></div>
+      <div class="steps">
+        <article><b>01</b><h3>Поставь камеру</h3><p>Сними себя сбоку при хорошем освещении. Держи всё тело в кадре.</p></article>
+        <article><b>02</b><h3>Запусти анализ</h3><p>Сайт находит ключевые точки тела и накладывает скелет на видеопоток.</p></article>
+        <article><b>03</b><h3>Следи за ориентирами</h3><p>Смотри на угол локтя и видимость ориентиров головы, плеч, таза и стоп.</p></article>
+      </div>
+    </section>
+    <footer><span>BenchPress AI</span><span>Демонстрационный инструмент компьютерного зрения · Не медицинское устройство</span></footer>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
